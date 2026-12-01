@@ -8,9 +8,10 @@ set -euo pipefail
 : "${FINGERPRINT:?}" "${GH_REPO:?}"
 BUMP="${BUMP:-auto}"
 
-tag=v0.0.0 published="" body=""
+tag=v0.0.0 published="" body="" latest_tag=""
 if info="$(gh api "repos/$GH_REPO/releases/latest" --jq '[.tag_name, .published_at[0:10]] | @tsv' 2>/dev/null)"; then
   IFS=$'\t' read -r tag published <<<"$info"
+  latest_tag="$tag"
   body="$(gh api "repos/$GH_REPO/releases/latest" --jq '.body // ""')"
 fi
 previous_fingerprint="$(grep -oE 'map-fingerprint: [0-9a-f]{64}' <<<"$body" | cut -d' ' -f2 || true)"
@@ -42,6 +43,6 @@ echo "=> release=$release version=$version date=$date"
 {
   echo "release=$release"
   echo "version=$version"
-  echo "previous=$tag"
+  echo "previous=$latest_tag"
   echo "date=$date"
 } >> "${GITHUB_OUTPUT:-/dev/stdout}"
