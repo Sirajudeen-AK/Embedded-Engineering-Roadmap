@@ -121,8 +121,11 @@ jobs:
           PREVIOUS: ${{ needs.build.outputs.previous }}
           FINGERPRINT: ${{ needs.build.outputs.fingerprint }}
         run: |
-          gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$VERSION" -f target_commitish="$GITHUB_SHA" \
-            -f previous_tag_name="$PREVIOUS" --jq .body > notes.md
+          generate_args=(-f tag_name="$VERSION" -f target_commitish="$GITHUB_SHA")
+          if [[ -n "$PREVIOUS" ]]; then
+            generate_args+=(-f previous_tag_name="$PREVIOUS")
+          fi
+          gh api "repos/$GH_REPO/releases/generate-notes" "${generate_args[@]}" --jq .body > notes.md
           # The next build compares its map with this fingerprint to decide whether a new patch release is due.
           printf '\n<!-- map-fingerprint: %s -->\n' "$FINGERPRINT" >> notes.md
           gh release create "$VERSION" Embedded-Engineering-Roadmap.pdf Embedded-Engineering-Roadmap.png \
